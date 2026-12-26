@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Text;
 using System.Net;
 using System.Net.Sockets;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
@@ -179,26 +178,14 @@ namespace Poker
                 Console.Write(tempBoard[i].ToString());
                 Console.Write(",");
             }
-            Console.WriteLine(tempBoard[amount-1].ToString());
+            Console.Write(tempBoard[amount-1].ToString());
         }
 
 
-        //A player can still do something if they are in the round and have money left
-        static bool CanAct(Int32[,] players, Int32 i)
+        static Int32 NextPlayer(Int32[,] players, Int32 from, Int32 playerAmount)
         {
-            return players[i, 1] == 4 && players[i, 0] > 0;
-        }
-
-        //The next player after 'from' who isn't out of the game
-        static Int32 NextPlayer(Int32[,] players, Int32 from)
-        {
-            Int32 playerAmount = players.GetLength(0);
-            Int32 i = (from + 1) % playerAmount;
-            while (players[i, 1] == 3)
-            {
-                i = (i + 1) % playerAmount;
-            }
-            return i;
+            do { from = (from + 1) % playerAmount; } while (players[from, 1] == 3);
+            return from;
         }
 
         public static void Main()
@@ -241,7 +228,7 @@ namespace Poker
                     }
                     Console.Clear();
                     Console.WriteLine("Connection successful! Waiting for host to start.");
-                    connection.receiveString();
+                    connection.receiveString(5);
                     Console.Clear();
                     ////////////////////
                     /// GAME RUNNING ///
@@ -249,7 +236,7 @@ namespace Poker
 
                     Int32 playerCount = connection.receiveInt();
                     Console.WriteLine(playerCount.ToString() + " players");
-                    Int32 toCall = 0;
+                    Int32 bet = 0;
                     Int32 currentBet = 0;
                     Int32 money = connection.receiveInt();
                     Console.WriteLine("Your cash: " + money.ToString());
@@ -263,49 +250,66 @@ namespace Poker
                     string[] displayedPlayers;
                     while (true)
                     {
-                        tempString = connection.receiveString();
+                        tempString = connection.receiveString(4);
                         if (tempString == "TURN")
                         {
                             //Options need to be implemented in the display
                             //1 = check, 2= call, 3= raise, 4= fold
-                            toCall = connection.receiveInt();
-                            Console.WriteLine("To call: " + toCall.ToString());
                             Console.WriteLine("Input number: 1 = Check, 2= Call, 3= Raise, 4 = Fold");
                             picking:
                             string answer = Console.ReadLine();
+                            if (answer.Length == 1)
+                            {
+                                try
+                                {
+                                    Convert.ToInt32(answer);
+                                }
+                                catch (FormatException)
+                                {
+                                    Console.WriteLine("Invalid input");
+                                    goto picking;
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine("Invalid input");
+                                goto picking;
+                            }
 
                             switch (answer)
                             {
                                 case "1":
-                                    if (toCall == 0)
+                                    if (bet == currentBet)
                                     {
                                         connection.sendString("CHCK");
                                     }
                                     else
                                     {
-                                        Console.WriteLine("You can't check, pick your option again.");
                                         goto picking;
                                     }
                                     break;
                                 case "2":
+                                    bet = currentBet;
                                     connection.sendString("CALL");
                                     break;
                                 case "3":
-                                    if (money < toCall + 1)
+                                    if (money < currentBet-bet + 1)
                                     {
                                         Console.WriteLine("You don't have enough money left for that, pick your option again.");
                                         goto picking;
                                     }
-                                    Console.WriteLine("Amount (minimum " + (toCall + 1).ToString() + ", maximum " + money.ToString() + "): ");
+                                    Console.WriteLine("Amount (minimum " + currentBet.ToString() + "): ");
                                     Int32 raise;
-                                    if (Int32.TryParse(Console.ReadLine(), out raise) && raise > toCall && raise <= money)
+                                    Int32.TryParse(Console.ReadLine(), out raise);
+                                    if (raise+bet > currentBet && raise <= money)
                                     {
                                         connection.sendString("RAIS");
                                         connection.sendInt(raise);
+                                        bet += raise;
                                     }
                                     else
                                     {
-                                        Console.WriteLine("Not a valid amount, pick your option again.");
+                                        Console.WriteLine("Not high enough, pick your option again.");
                                         goto picking;
                                     }
                                     break;
@@ -313,22 +317,19 @@ namespace Poker
                                     connection.sendString("FOLD");
                                     break;
                                 default:
-                                    Console.WriteLine("Invalid input");
                                     goto picking;
                             }
                         }
                         else if (tempString == "SMLL")
                         {
-                            Console.WriteLine("You are the small blind.");
+                            bet = 100;
                         }
                         else if (tempString == "BIGB")
                         {
-                            Console.WriteLine("You are the big blind.");
+                            bet = 200;
                         }
-                        else if (tempString == "KILL")
+                        else if (tempString == "KILL" || tempString == "") //"" = host is gone
                         {
-                            Console.WriteLine("You are out of the game. Press ENTER to close.");
-                            Console.ReadLine();
                             break;
                         }
                         else if (tempString == "PING")
@@ -352,7 +353,7 @@ namespace Poker
                             }
                             //Current bet
                             currentBet = connection.receiveInt();
-                            Console.WriteLine("Current bet: " + currentBet);
+                            Console.WriteLine("Pool: " + currentBet);
                             //Pool amount
                             allCash = connection.receiveInt();
                             Print("Pool: " + allCash.ToString());
@@ -368,16 +369,14 @@ namespace Poker
                             }
                             //Cards of board to display
                             cardsDisplayed = connection.receiveInt();
+                            Print("Cardsdisplayed: " + cardsDisplayed.ToString());
                             PrintHand(hand);
                             if(cardsDisplayed > 2) { printBoard(board, cardsDisplayed); }
+                            Print("Printed board");
                             for (Int32 i = 0; i < playerCount; i++)
                             {
                                 displayedPlayers[i] = "Player " + (playerList[i, 2] + 1).ToString() + ": Money - " + playerList[i, 3].ToString();
-                                if (playerList[i, 1] == 3)
-                                {
-                                    displayedPlayers[i] += ", Out";
-                                }
-                                else if (playerList[i, 1] != 4)
+                                if (playerList[i, 1] != 4)
                                 {
                                     displayedPlayers[i] += ", Folded";
                                 }
@@ -390,6 +389,7 @@ namespace Poker
                         }
                         else if (tempString == "HAND") //Recieves hand
                         {
+                            bet = 0;
                             for (int i = 0; i < 2; i++)
                             {
                                 hand[i] = connection.receiveCard();
@@ -405,10 +405,8 @@ namespace Poker
                         }
                         else if (tempString == "WINR")
                         {
-                            Int32 winner = connection.receiveInt();
-                            Int32 winnings = connection.receiveInt();
-                            printBoard(board, 5);
-                            Console.WriteLine("Player " + (winner + 1).ToString() + " has won, and takes " + winnings.ToString());
+                            Console.Clear();
+                            Console.WriteLine("Player " + connection.receiveInt().ToString() + " has won, and takes " + connection.receiveInt().ToString());
                         }
                     }
 
@@ -490,7 +488,7 @@ namespace Poker
 
                     //Creates a tracking array for the players, noting the amount of money the have as well as being used to keep general statistics for running the game.
                     //[player, 0] for money, [player, 1] for status flags, [player, 2] for associated socket to tie it into the network system
-                    Int32[,] players = new Int32[playerAmount,3];
+                    Int32[,] players = new Int32[playerAmount+1,3];
                     for (Int32 i = 0; i < playerAmount; i++)
                     {
                         players[i,0] = initialMoney;
@@ -499,6 +497,14 @@ namespace Poker
                         //0 = nothing, 1 = small blind, 2 = big blind, 3 = shit  creek without a paddle, 4 = in-round
                         players[i, 1] = 0;
                     }
+
+                    //Initial big/small blind
+                    players[0, 1] = 1;
+                    players[1, 1] = 2;
+
+                    //Ghost player to make handling of players easier later on, sits outside the visible range of for loops, because they run towards the playerAmount
+                    players[playerAmount, 0] = 0;
+                    players[playerAmount, 1] = 3;
 
                     //Accepts players, by looping until everyone is in.
                     //Will look smooth when running, .acceptPlayer will wait for ~30 seconds before letting the program continue, unless someone tries to connect
@@ -528,22 +534,13 @@ namespace Poker
                     ////////////////////////////
 
                     bool running = true;
-                    Int32 smallBlind = -1;
+                    Int32 small = -1;
                     while (running)
                     {
                         mainDeck.Shuffle();
                         Card[,] hands = mainDeck.PlayerHands(playerAmount);
                         //Plank is board, know your synonyms
                         Card[] plank = mainDeck.BuildBoard();
-
-                        //Everyone who isn't out is in the round
-                        for (Int32 i = 0; i < playerAmount; i++)
-                        {
-                            if (players[i, 1] != 3)
-                            {
-                                players[i, 1] = 4;
-                            }
-                        }
 
                         //Send hands to all players
                         server.sendStringToAll("HAND");
@@ -564,64 +561,114 @@ namespace Poker
                                 server.sendCard(plank[j], i);
                             }
                         }
-
+                        
                         //Assigns big and small blinds
-                        smallBlind = NextPlayer(players, smallBlind);
-                        Int32 bigBlind = NextPlayer(players, smallBlind);
-                        server.sendString("SMLL", smallBlind);
-                        server.sendString("BIGB", bigBlind);
+                        small = NextPlayer(players, small, playerAmount);
+                        Int32 big = NextPlayer(players, small, playerAmount);
+                        server.sendString("SMLL", small);
+                        server.sendString("BIGB", big);
 
                         /////////////////////////
                         /// ROUNDS BEGIN HERE ///
                         /////////////////////////
 
-                        //bets is what each player has put in during this whole hand
                         bets = new Int32[playerAmount];
-                        pool = 0;
+                        for (Int32 i = 0; i < playerAmount; i++)
+                        {
+                            bets[i] = 0;
+                        }
 
                         //Big blind and small blind
-                        bets[smallBlind] = Math.Min(100, players[smallBlind, 0]);
-                        bets[bigBlind] = Math.Min(200, players[bigBlind, 0]);
-                        players[smallBlind, 0] -= bets[smallBlind];
-                        players[bigBlind, 0] -= bets[bigBlind];
+                        bets[small] = Math.Min(100, players[small, 0]);
+                        bets[big] = Math.Min(200, players[big, 0]);
+                        players[small, 0] -= bets[small];
+                        players[big, 0] -= bets[big];
                         pool = bets.Sum();
+
+                        for (Int32 i = 0; i < playerAmount; i++)
+                        {
+                            if (players[i, 1] != 3) players[i, 1] = 4;
+                        }
 
                         for (round = 1; round < 5; round++)
                         {
-                            //Before the flop the player after the big blind starts, afterwards the small blind does
-                            //(with only two players left it's the other way around)
-                            Int32 cP;
-                            if (round == 1)
-                            {
-                                cP = NextPlayer(players, bigBlind);
-                            }
-                            else
-                            {
-                                Int32 alive = Enumerable.Range(0, playerAmount).Count(i => players[i, 1] != 3);
-                                cP = alive == 2 ? bigBlind : smallBlind;
-                            }
+                        //Update board for everyone here.
+                        server.sendStringToAll("PING");
+                        //Player count
+                        server.sendIntToAll(playerAmount);
+                        //Send client money
+                        for (Int32 i = 0; i < playerAmount; i++)
+                        {
+                            server.sendInt(players[i, 0], players[i, 2]);
+                        }
+                        //Bet amounts for all players
+                        for (Int32 i = 0; i < playerAmount; i++)
+                        {
+                            server.sendIntToAll(bets[i]);
+                        }
+                        //Sockets are sent
+                        for (Int32 i = 0; i < playerAmount; i++)
+                        {
+                            server.sendIntToAll(players[i, 2]);
+                        }
+                        //Current bet
+                        server.sendIntToAll(bets.Max());
+                        //Pool amount
+                        server.sendIntToAll(pool);
+                        //Cash for all players
+                        for (Int32 i = 0; i < playerAmount; i++)
+                        {
+                            server.sendIntToAll(players[i, 0]);
+                        }
+                        //Status flags
+                        for (Int32 i = 0; i < playerAmount; i++)
+                        {
+                            server.sendIntToAll(players[i, 1]);
+                        }
+                        //Displayed cards this round
+                        server.sendIntToAll(round == 1 ? 0 : round + 1);
+                        Console.WriteLine(round);
 
-                            //How many players still have to act before the betting round is over
-                            Int32 waiting = Enumerable.Range(0, playerAmount).Count(i => CanAct(players, i));
-
-                            for (; waiting > 0 && Enumerable.Range(0, playerAmount).Count(i => players[i, 1] == 4) > 1; cP = (cP + 1) % playerAmount)
+                            Int32 first = (round == 1 ? small + 2 : small) % playerAmount;
+                            for (Int32 cP = first, waiting = playerAmount; waiting > 0; cP = (cP + 1) % playerAmount, waiting--)
                             {
-                                if (!CanAct(players, cP))
+                                //Skip players who folded or are all in, and stop asking when only one is left
+                                if (players[cP, 1] != 4 || players[cP, 0] == 0 || Enumerable.Range(0, playerAmount).Count(i => players[i, 1] == 4) < 2) continue;
+
+                                server.sendString("TURN", players[cP, 2]);
+
+                                //Tager imod input fra spillere, går ud fra at clients'ne ved hvad de laver så serveren ikke behøver at sende beskeder frem og tilbage indtil den får et gyldigt svar
+                                string answer = server.receiveString(players[cP, 2], 4);
+                                Int32 temp;
+                                switch (answer)
                                 {
-                                    continue;
+                                    case "FOLD":
+                                    default: //also if they disconnected
+                                        players[cP, 1] = 0;
+                                        break;
+                                    case "RAIS":
+                                        temp = Math.Min(server.receiveInt(players[cP, 2]), players[cP, 0]);
+                                        players[cP, 0] -= temp;
+                                        waiting = playerAmount; //everyone else has to answer
+                                        bets[cP] += temp;
+                                        pool += temp;
+                                        break;
+                                    case "CALL":
+                                        temp = Math.Min(bets.Max() - bets[cP], players[cP, 0]);
+                                        players[cP, 0] -= temp;
+                                        bets[cP] += temp;
+                                        pool += temp;
+                                        break;
+                                    case "CHCK":
+                                        break;
                                 }
-                                Int32 callAmount = bets.Max() - bets[cP];
-                                //Nobody left to bet against
-                                if (callAmount == 0 && Enumerable.Range(0, playerAmount).Count(i => CanAct(players, i)) == 1)
-                                {
-                                    break;
-                                }
+
 
                                 //Update board for everyone here.
                                 server.sendStringToAll("PING");
                                 //Player count
                                 server.sendIntToAll(playerAmount);
-                                //Send client money
+                                //Cash for all players
                                 for (Int32 i = 0; i < playerAmount; i++)
                                 {
                                     server.sendInt(players[i, 0], players[i, 2]);
@@ -638,6 +685,7 @@ namespace Poker
                                 }
                                 //Current bet
                                 server.sendIntToAll(bets.Max());
+
                                 //Pool amount
                                 server.sendIntToAll(pool);
                                 //Cash for all players
@@ -652,47 +700,9 @@ namespace Poker
                                 }
                                 //Displayed cards this round
                                 server.sendIntToAll(round == 1 ? 0 : round + 1);
-
-                                server.sendString("TURN", players[cP, 2]);
-                                server.sendInt(callAmount, players[cP, 2]);
-
-                                //Tager imod input fra spillere, går ud fra at clients'ne ved hvad de laver så serveren ikke behøver at sende beskeder frem og tilbage indtil den får et gyldigt svar
-                                string answer = server.receiveString(players[cP, 2]);
-                                Int32 temp;
-                                waiting--;
-                                switch (answer)
-                                {
-                                    case "RAIS":
-                                        temp = Math.Min(server.receiveInt(players[cP, 2]), players[cP, 0]);
-                                        players[cP, 0] -= temp;
-                                        bets[cP] += temp;
-                                        pool += temp;
-                                        //Everyone else has to answer the raise
-                                        if (temp > callAmount)
-                                        {
-                                            waiting = Enumerable.Range(0, playerAmount).Count(i => i != cP && CanAct(players, i));
-                                        }
-                                        break;
-                                    case "CALL":
-                                        temp = Math.Min(callAmount, players[cP, 0]); //All in if you can't afford it
-                                        players[cP, 0] -= temp;
-                                        bets[cP] += temp;
-                                        pool += temp;
-                                        break;
-                                    case "CHCK":
-                                        if (callAmount > 0)
-                                        {
-                                            players[cP, 1] = 0;
-                                        }
-                                        break;
-                                    default: //FOLD, or the player disconnected
-                                        players[cP, 1] = 0;
-                                        break;
-                                }
                             }
                         }
-
-                        //Check for who won, and pay out. Players who are all in can only win as much from each player as they put in themselves
+                        //Check for who won somewhere in here, and update player on that information
                         int[] handRatings = new int[playerAmount];
                         for(int i = 0; i < playerAmount; i++)
                         {
@@ -702,53 +712,32 @@ namespace Poker
                             }
                             handRatings[i] = Game.BestHand(HandfromArray(hands, i), plank);
                         }
-                        Int32[] levels = Enumerable.Range(0, playerAmount).Where(i => players[i, 1] == 4).Select(i => bets[i]).Distinct().OrderBy(b => b).ToArray();
-                        Int32 paid = 0;
-                        foreach (Int32 level in levels)
+                        int maxValue = handRatings.Max();
+                        int[] winners = Enumerable.Range(0, playerAmount).Where(i => handRatings[i] == maxValue).ToArray();
+
+                        //Pay the winners, split if it's a tie
+                        foreach (int winner in winners)
                         {
-                            //The last pot also takes anything folded players put in above it
-                            Int32 upTo = level == levels.Last() ? Int32.MaxValue : level;
-                            Int32 pot = bets.Sum(b => Math.Min(b, upTo) - Math.Min(b, paid));
-                            Int32[] eligible = Enumerable.Range(0, playerAmount).Where(i => players[i, 1] == 4 && bets[i] >= level).ToArray();
-                            Int32 best = eligible.Max(i => handRatings[i]);
-                            Int32[] winners = eligible.Where(i => handRatings[i] == best).ToArray();
-                            //If only one player put money in this pot, they are just getting it back
-                            bool refund = bets.Count(b => b > paid) == 1;
-                            for (Int32 w = 0; w < winners.Length; w++)
-                            {
-                                Int32 share = pot / winners.Length + (w < pot % winners.Length ? 1 : 0);
-                                players[winners[w], 0] += share; //Big money, ayyy
-                                if (!refund)
-                                {
-                                    server.sendStringToAll("WINR");
-                                    server.sendIntToAll(winners[w]);
-                                    server.sendIntToAll(share);
-                                    Console.WriteLine("Player " + (winners[w] + 1).ToString() + " wins " + share.ToString());
-                                }
-                            }
-                            paid = level;
+                            players[winner, 0] += pool / winners.Length; //Big money, ayyy
+                            server.sendStringToAll("WINR");
+                            server.sendIntToAll(winner + 1);
+                            server.sendIntToAll(pool / winners.Length);
                         }
 
                         //Check for bankruptcy
                         for (Int32 i = 0; i < playerAmount; i++)
                         {
-                            if (players[i, 1] != 3 && (players[i, 0] < 100 || !server.isConnected(i)))
+                            if (players[i, 1] != 3 && players[i, 0] < 100)
                             {
                                 players[i, 1] = 3; //RIP
                                 server.sendString("KILL", i);
-                                server.drop(i);
                             }
                         }
 
-                        //The game is over when there is only one left
-                        if (Enumerable.Range(0, playerAmount).Count(i => players[i, 1] != 3) < 2)
-                        {
-                            server.sendStringToAll("KILL");
-                            running = false;
-                        }
+                        //Game over when only one is left
+                        running = Enumerable.Range(0, playerAmount).Count(i => players[i, 1] != 3) > 1;
+                        if (!running) server.sendStringToAll("KILL");
                     }
-                    Console.WriteLine("Game over. Press ENTER to close.");
-                    Console.ReadLine();
                     break;
             }
         }
@@ -806,7 +795,8 @@ namespace Poker
                 ranks[count] = tempInts[0];
                 count++;
             }
-            int[] different = ranks.Distinct().OrderBy(r => r).ToArray();
+            Array.Sort(ranks);
+            int[] different = ranks.Distinct().ToArray();
             if (different.Length < 5) { return false; } //if you don't have 5 different cards
             if (different.SequenceEqual(new[] { 1, 10, 11, 12, 13 })) { return true; } //ace high
             return different[4] - different[0] == 4;
@@ -994,8 +984,7 @@ namespace Poker
             return false;
         }
 
-        //Orders the ranks of a five card hand, to decide between two hands of the same kind
-        static int tieBreaker(Card[] cards)
+        static int highCard(Card[] cards)
         {
             int[] rank = new int[cards.Length];
             int count = 0;
@@ -1007,49 +996,60 @@ namespace Poker
                 rank[count] = tempInts[0];
                 count++;
             }
-            //The ace is high (14), except in the straight A-2-3-4-5
-            if (!(isStraight(cards) && rank.Contains(2)))
+            Array.Sort(rank);
+            if (rank.Min() == 1) // if you have an ace, the highest is 14
+                return 14;
+            else // else, it's just the highest card
             {
-                rank = rank.Select(r => r == 1 ? 14 : r).ToArray();
-            }
-            //Biggest groups first, then the highest rank
-            return rank.GroupBy(item => item)
-                .OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key)
-                .SelectMany(g => g)
-                .Aggregate(0, (total, r) => total * 15 + r);
+                return rank.Max();
+            } 
+        }
+
+        //Orders hands of the same kind: biggest groups first, then highest rank
+        static int tieBreaker(Card[] cards)
+        {
+            int[] ranks = cards.Select(c => int.Parse(c.ToString().Split(',')[0])).ToArray();
+            bool lowStraight = isStraight(cards) && ranks.Contains(2); //the ace is low in A-2-3-4-5
+            return ranks.Select(r => r == 1 && !lowStraight ? 14 : r)
+                .GroupBy(r => r).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key)
+                .SelectMany(g => g).Aggregate(0, (total, r) => total * 15 + r);
         }
 
         static int deckValue(Card[] cards)
         {
-            const int step = 1000000; //bigger than any tieBreaker
-            int ties = tieBreaker(cards);
-            if (isRoyalFlush(cards)) { return 9 * step + ties; }
-            if (isStraightFlush(cards)) { return 8 * step + ties; }
-            if (isFourOfAKind(cards)) { return 7 * step + ties; }
-            if (isFullHouse(cards)) { return 6 * step + ties; }
-            if (isFlush(cards)) { return 5 * step + ties; }
-            if (isStraight(cards)) { return 4 * step + ties; }
-            if (isThreeOfAKind(cards)) { return 3 * step + ties; }
-            if (isTwoPair(cards)) { return 2 * step + ties; }
-            if (isPair(cards)) { return step + ties; }
-            else {return ties; }
+            int highValue = tieBreaker(cards);
+            if (isRoyalFlush(cards)) { return 9000000 + highValue; }
+            if (isStraightFlush(cards)) { return 8000000 + highValue; }
+            if (isFourOfAKind(cards)) { return 7000000 + highValue; }
+            if (isFullHouse(cards)) { return 6000000 + highValue; }
+            if (isFlush(cards)) { return 5000000 + highValue; }
+            if (isStraight(cards)) { return 4000000 + highValue; }
+            if (isThreeOfAKind(cards)) { return 3000000 + highValue; }
+            if (isTwoPair(cards)) { return 2000000 + highValue; }
+            if (isPair(cards)) { return 1000000 + highValue; }
+            else {return highValue; }
         }
 
-        //The value of the best five cards out of your two and the five on the board
         public static int BestHand(Card[] playerHand, Card[] board)
         {
             Card[] cards = playerHand.Concat(board).ToArray();
-            int best = 0;
-            for (int i = 0; i < cards.Length; i++)
+            //Try leaving out every pair of cards, and keep the best five
+            return (from i in Enumerable.Range(0, 7)
+                    from j in Enumerable.Range(i + 1, 6 - i)
+                    select deckValue(cards.Where((c, k) => k != i && k != j).ToArray())).Max();
+        }
+
+        //Reads one message, they end with a newline so they can't run together
+        public static string ReadLine(Socket s)
+        {
+            string line = "";
+            byte[] b = new byte[1];
+            try
             {
-                for (int j = i + 1; j < cards.Length; j++)
-                {
-                    //leave out card i and j
-                    Card[] five = cards.Where((card, k) => k != i && k != j).ToArray();
-                    best = Math.Max(best, deckValue(five));
-                }
+                while (s.Receive(b) == 1 && b[0] != '\n') line += (char)b[0];
             }
-            return best;
+            catch (SocketException) { }
+            return line;
         }
     }
 
@@ -1076,27 +1076,10 @@ namespace Poker
             }
         }
 
-        StreamReader[] readers = new StreamReader[16];
-
         public void acceptPlayer(Int32 slot)
         {
             sockets[slot] = s.Accept();
-            readers[slot] = new StreamReader(new NetworkStream(sockets[slot]), encoder);
             players++;
-        }
-
-        public bool isConnected(Int32 slot)
-        {
-            return sockets[slot] != null;
-        }
-
-        public void drop(Int32 slot)
-        {
-            if (sockets[slot] != null)
-            {
-                sockets[slot].Close();
-                sockets[slot] = null;
-            }
         }
 
         public void listen(int queue = 10)
@@ -1106,15 +1089,8 @@ namespace Poker
 
         public void sendString(string message, Int32 slot)
         {
-            if (sockets[slot] == null) { return; }
-            try
-            {
-                sockets[slot].Send(encoder.GetBytes(message + "\n"));
-            }
-            catch (SocketException)
-            {
-                drop(slot);
-            }
+            try { sockets[slot].Send(encoder.GetBytes(message + "\n")); }
+            catch (SocketException) { } //they've left
         }
 
         public void sendCard(Card message, Int32 slot)
@@ -1145,27 +1121,12 @@ namespace Poker
 
         public Int32 receiveInt(Int32 slot)
         {
-            Int32 number;
-            Int32.TryParse(receiveString(slot), out number);
-            return number;
+            return Convert.ToInt32(Game.ReadLine(sockets[slot]));
         }
 
-        //Returns "" if the player has disconnected
-        public string receiveString(Int32 slot)
+        public string receiveString(Int32 slot, Int32 length = 32)
         {
-            if (sockets[slot] == null) { return ""; }
-            string line = null;
-            try
-            {
-                line = readers[slot].ReadLine();
-            }
-            catch (IOException) { }
-            if (line == null)
-            {
-                drop(slot);
-                return "";
-            }
-            return line;
+            return Game.ReadLine(sockets[slot]);
         }
     }
 
@@ -1173,7 +1134,6 @@ namespace Poker
     {
         System.Text.ASCIIEncoding encoder = new System.Text.ASCIIEncoding();
         Socket s;
-        StreamReader reader;
 
         public Client()
         {
@@ -1183,7 +1143,6 @@ namespace Poker
         public void connect(IPAddress ip, Int32 port = 31415)
         {
             s.Connect(ip, port);
-            reader = new StreamReader(new NetworkStream(s), encoder);
         }
 
         public void sendString(string message)
@@ -1198,23 +1157,17 @@ namespace Poker
 
         public Int32 receiveInt()
         {
-            return Convert.ToInt32(receiveString());
+            return Convert.ToInt32(Game.ReadLine(s));
         }
 
-        public string receiveString()
+        public string receiveString(Int32 length = 32)
         {
-            string line = reader.ReadLine();
-            if (line == null)
-            {
-                Console.WriteLine("Lost connection to the host.");
-                Environment.Exit(1);
-            }
-            return line;
+            return Game.ReadLine(s);
         }
 
-        public Card receiveCard()
+        public Card receiveCard(Int32 length = 32)
         {
-            string recievedCardString = receiveString();
+            string recievedCardString = Game.ReadLine(s);
             string[] recievedCardStringArray = recievedCardString.Split(',');
             Int32[] recievedCardInts = Array.ConvertAll(recievedCardStringArray, int.Parse);
 
