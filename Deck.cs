@@ -792,6 +792,14 @@ namespace Poker
             }
             return null;
         }
+        //Reads one message, so they can't run together
+        public static string ReadLine(Socket s)
+        {
+            string line = "";
+            byte[] b = new byte[1];
+            while (s.Receive(b) == 1 && b[0] != '\n') line += (char)b[0];
+            return line;
+        }
         static Boolean isFlush(Card[] cards)
         {
             int[] suits = new int[7];
@@ -1171,15 +1179,13 @@ namespace Poker
 
         public void sendString(string message, Int32 slot)
         {
-            sockets[slot].Send(encoder.GetBytes(message));
+            sockets[slot].Send(encoder.GetBytes(message + "\n"));
             Thread.Sleep(100);
         }
 
         public void sendCard(Card message, Int32 slot)
         {
-            sockets[slot].Send(encoder.GetBytes(message.ToString()));
-
-            Thread.Sleep(100);
+            sendString(message.ToString(), slot);
         }
 
         public void sendStringToAll(string message)
@@ -1202,22 +1208,17 @@ namespace Poker
 
         public void sendInt(Int32 message, Int32 slot)
         {
-            sockets[slot].Send(encoder.GetBytes(message.ToString()));
-            Thread.Sleep(50);
+            sendString(message.ToString(), slot);
         }
 
         public Int32 receiveInt(Int32 slot)
         {
-            byte[] bytes = new byte[32];
-            sockets[slot].Receive(bytes);
-            return Convert.ToInt32(encoder.GetString(bytes));
+            return Convert.ToInt32(Game.ReadLine(sockets[slot]));
         }
 
         public string receiveString(Int32 slot, Int32 length = 32)
         {
-            byte[] bytes = new byte[length];
-            sockets[slot].Receive(bytes);
-            return encoder.GetString(bytes);
+            return Game.ReadLine(sockets[slot]);
         }
     }
 
@@ -1238,33 +1239,27 @@ namespace Poker
 
         public void sendString(string message)
         {
-            s.Send(encoder.GetBytes(message));
+            s.Send(encoder.GetBytes(message + "\n"));
         }
 
         public void sendInt(Int32 message)
         {
-            s.Send(encoder.GetBytes(message.ToString()));
+            sendString(message.ToString());
         }
 
         public Int32 receiveInt()
         {
-            byte[] bytes = new byte[64];
-            s.Receive(bytes);
-            return Convert.ToInt32(encoder.GetString(bytes));
+            return Convert.ToInt32(Game.ReadLine(s));
         }
 
         public string receiveString(Int32 length = 32)
         {
-            byte[] bytes = new byte[length];
-            s.Receive(bytes);
-            return encoder.GetString(bytes);
+            return Game.ReadLine(s);
         }
 
         public Card receiveCard(Int32 length = 32)
         {
-            byte[] bytes = new byte[length];
-            s.Receive(bytes);
-            string recievedCardString = encoder.GetString(bytes);
+            string recievedCardString = Game.ReadLine(s);
             string[] recievedCardStringArray = recievedCardString.Split(',');
             Int32[] recievedCardInts = Array.ConvertAll(recievedCardStringArray, int.Parse);
 
