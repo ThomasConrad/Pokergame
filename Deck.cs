@@ -656,7 +656,8 @@ namespace Poker
                         server.sendIntToAll(round == 1 ? 0 : round + 1);
                         Console.WriteLine(round);
 
-                            for (Int32 cP = 0, waiting = playerAmount; waiting > 0; cP = (cP + 1) % playerAmount, waiting--)
+                            Int32 first = (round == 1 ? small + 2 : small) % playerAmount;
+                            for (Int32 cP = first, waiting = playerAmount; waiting > 0; cP = (cP + 1) % playerAmount, waiting--)
                             {
                                 //Skip players who folded or are all in, and stop asking when only one is left
                                 if (players[cP, 1] != 4 || players[cP, 0] == 0 || Enumerable.Range(0, playerAmount).Count(i => players[i, 1] == 4) < 2) continue;
