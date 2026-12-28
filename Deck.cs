@@ -555,6 +555,13 @@ namespace Poker
                         playerAmount -= dead;
                         dead = 0;
 
+                        //Game over when only one is left
+                        if (playerAmount < 2)
+                        {
+                            server.sendString("KILL", players[0, 2]);
+                            break;
+                        }
+
                         //Send hands to all players
                         server.sendStringToAll("HAND");
                         for (Int32 i = 0; i < playerAmount; i++)
