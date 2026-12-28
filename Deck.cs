@@ -652,6 +652,7 @@ namespace Poker
                         //Displayed cards this round
                         server.sendIntToAll(round - 1);
                         Console.WriteLine(round);
+                        round = 1;
                         while (round < 5)
                         {
 
