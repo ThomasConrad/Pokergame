@@ -1100,18 +1100,19 @@ namespace Poker
                 rank[count] = tempInts[0];
                 count++;
             }
-            Array.Sort(rank);
-            if (rank.Min() == 1) // if you have an ace, the highest is 14
-                return 14;
-            else // else, it's just the highest card
+            //The ace is high (14), except in the straight A-2-3-4-5
+            if (!(isStraight(cards) && rank.Contains(2)))
             {
-                return rank.Max();
-            } 
+                rank = rank.Select(r => r == 1 ? 14 : r).ToArray();
+            }
+            //Pairs and triples count first, then the highest cards
+            return rank.GroupBy(r => r).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key)
+                .SelectMany(g => g).Aggregate(0, (total, r) => total * 15 + r);
         }
 
         static int deckValue(Card[] cards)
         {
-            int highValue = highCard(cards);
+            int highValue = 0; //BestHand adds highCard
             if (isRoyalFlush(cards)) { return 180 + highValue; }
             if (isStraightFlush(cards)) { return 160 + highValue; }
             if (isFourOfAKind(cards)) { return 140 + highValue; }
@@ -1147,7 +1148,7 @@ namespace Poker
                 for (int j = i + 1; j < cardAmount; j++)
                 {
                     Card[] five = cards.Where((c, k) => k != i && k != j).ToArray();
-                    best = Math.Max(best, deckValue(five));
+                    best = Math.Max(best, deckValue(five) * 1000000 + highCard(five));
                 }
             }
             return best;
