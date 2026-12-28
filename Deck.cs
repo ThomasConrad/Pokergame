@@ -530,6 +530,7 @@ namespace Poker
                     ////////////////////////////
 
                     bool running = true;
+                    Int32 small = -1;
                     while (running)
                     {
                         mainDeck.Shuffle();
@@ -576,28 +577,12 @@ namespace Poker
                         }
                         
                         //Assigns big and small blinds
-                        for (Int32 i = 0; i < playerAmount; i++)
-                        {
-                            if (players[i, 1] == 1)
-                            {
-                                players[i, 1] = 2;
-                                server.sendString("BIGB", players[i, 2]);
-                                if (players[i + 1, 1] == 3)
-                                {
-                                    players[0, 1] = 1;
-                                    server.sendString("SMLL", players[i, 2]);
-                                    break;
-                                } 
-                                players[i + 1, 1] = 1;
-                                server.sendString("SMLL", players[i, 2]);
-                                break;
-                            }
-                            else if (players[i,1] == 2)
-                            {
-                                players[i, 1] = 0;
-                                break;
-                            }
-                        }
+                        small = (small + 1) % playerAmount;
+                        Int32 big = (small + 1) % playerAmount;
+                        players[small, 1] = 1;
+                        players[big, 1] = 2;
+                        server.sendString("SMLL", players[small, 2]);
+                        server.sendString("BIGB", players[big, 2]);
 
                         /////////////////////////
                         /// ROUNDS BEGIN HERE ///
