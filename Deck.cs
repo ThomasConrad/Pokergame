@@ -539,17 +539,16 @@ namespace Poker
                         Card[] plank = mainDeck.BuildBoard();
 
                         //Kills bankrupt players
-                        for (Int32 i = 0; i < dead; i++)
+                        for (Int32 i = playerAmount - 1; i >= 0; i--)
                         {
-                            for (Int32 j = 0; j < playerAmount; j++)
+                            if (players[i, 1] != 3) continue;
+                            for (Int32 j = i; j < playerAmount; j++)
                             {
-                                if (players[j, 1] == 3)
-                                {
-                                    players[j, 0] = players[j + 1, 0];
-                                    players[j, 1] = players[j + 1, 1];
-                                    players[j, 2] = players[j + 1, 2];
-                                }
+                                players[j, 0] = players[j + 1, 0];
+                                players[j, 1] = players[j + 1, 1];
+                                players[j, 2] = players[j + 1, 2];
                             }
+                            if (i <= small) small--; //so the blinds don't skip anyone
                         }
 
                         //Reduce playerAmount by amount of players that got killed
@@ -562,7 +561,7 @@ namespace Poker
                         {
                             for (int j = 0; j < 2; j++)
                             {
-                                server.sendCard(hands[i, j], i);
+                                server.sendCard(hands[i, j], players[i, 2]);
                             }
                         }
 
@@ -572,7 +571,7 @@ namespace Poker
                         {
                             for (int j = 0; j < 5; j++)
                             {
-                                server.sendCard(plank[j], i);
+                                server.sendCard(plank[j], players[i, 2]);
                             }
                         }
                         
