@@ -599,15 +599,17 @@ namespace Poker
                         {
                             if (players[i, 1] == 1)
                             {
-                                players[i, 0] -= 100;
-                                bets[i] = 100;
+                                bets[i] = Math.Min(100, players[i, 0]);
+                                players[i, 0] -= bets[i];
                             }
                             if (players[i, 1] == 2)
                             {
-                                players[i, 0] -= 200;
-                                bets[i] = 200;
+                                bets[i] = Math.Min(200, players[i, 0]);
+                                players[i, 0] -= bets[i];
                             }
                         }
+
+                        pool = bets.Sum();
 
                         for (Int32 i = 0; i < playerAmount; i++)
                         {
