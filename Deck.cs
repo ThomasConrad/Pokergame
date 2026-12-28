@@ -681,11 +681,13 @@ namespace Poker
                                         break;
                                     case "RAIS":
                                         temp = server.receiveInt(players[cP, 2]);
+                                        players[cP, 0] -= temp;
                                         bets[cP] += temp;
                                         pool += temp;
                                         break;
                                     case "CALL":
                                         temp = server.receiveInt(players[cP, 2]);
+                                        players[cP, 0] -= temp;
                                         bets[cP] += temp;
                                         pool += temp;
                                         break;
