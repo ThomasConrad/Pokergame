@@ -803,7 +803,7 @@ namespace Poker
         }
         static Boolean isFlush(Card[] cards)
         {
-            int[] suits = new int[7];
+            int[] suits = new int[cards.Length];
             int count = 0;
             foreach(var element in cards) //splits the suits from data type Card[]
             {
@@ -828,7 +828,7 @@ namespace Poker
 
         static Boolean isStraight(Card[] cards)
         {
-            int[] ranks = new int[7];
+            int[] ranks = new int[cards.Length];
             int count = 0;
             foreach (var element in cards)//splits the ranks from data type Card[]
             {
@@ -839,9 +839,9 @@ namespace Poker
                 count++;
             }
             Array.Sort(ranks);
-            Int32[] tempHand1 = new Int32[7];
-            Int32[] tempHand = new Int32[7];
-            Int32[] tempHand0 = new Int32[7];
+            Int32[] tempHand1 = new Int32[ranks.Distinct().Count()];
+            Int32[] tempHand = new Int32[ranks.Distinct().Count()];
+            Int32[] tempHand0 = new Int32[5];
             Int32 count0 = 0;
             var groups = ranks.GroupBy(item => item);
             if (groups.Count() < 5) { return false; } //if you don't have 5 different cards
@@ -916,7 +916,7 @@ namespace Poker
         {
             if(isStraightFlush(cards)) //checks if it's a straight flush
             {
-                int[] ranks = new int[7];
+                int[] ranks = new int[cards.Length];
                 int count = 0;
                 foreach (var element in cards)
                 {
@@ -927,7 +927,7 @@ namespace Poker
                     count++;
                 }
                 Array.Sort(ranks);
-                Int32[] tempHand1 = new Int32[7];
+                Int32[] tempHand1 = new Int32[ranks.Distinct().Count()];
                 Int32 count0 = 0;
                 var groups = ranks.GroupBy(item => item);
                 if (ranks.Max() == 13 && ranks.Min() == 1) //checks if the lowest card is an ace, and the highest a king
@@ -952,7 +952,7 @@ namespace Poker
 
         static Boolean isFullHouse(Card[] cards)
         {
-            int[] rank = new int[7];
+            int[] rank = new int[cards.Length];
             int count = 0;
             int key = 0;
             foreach (var element in cards)
@@ -985,7 +985,7 @@ namespace Poker
 
         static Boolean isFourOfAKind(Card[] cards)
         {
-            int[] rank = new int[7];
+            int[] rank = new int[cards.Length];
             int count = 0;
             foreach (var element in cards)
             {
@@ -1009,7 +1009,7 @@ namespace Poker
 
         static Boolean isThreeOfAKind(Card[] cards)
         {
-            int[] rank = new int[7];
+            int[] rank = new int[cards.Length];
             int count = 0;
             foreach (var element in cards)
             {
@@ -1033,7 +1033,7 @@ namespace Poker
 
         static Boolean isTwoPair(Card[] cards)
         {
-            int[] rank = new int[7];
+            int[] rank = new int[cards.Length];
             int count = 0;
             int key = 0;
             foreach (var element in cards)
@@ -1066,7 +1066,7 @@ namespace Poker
 
         static Boolean isPair(Card[] cards)
         {
-            int[] rank = new int[7];
+            int[] rank = new int[cards.Length];
             int count = 0;
             foreach (var element in cards)
             {
@@ -1090,7 +1090,7 @@ namespace Poker
 
         static int highCard(Card[] cards)
         {
-            int[] rank = new int[7];
+            int[] rank = new int[cards.Length];
             int count = 0;
             foreach (var element in cards)
             {
