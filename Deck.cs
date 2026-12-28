@@ -1180,7 +1180,6 @@ namespace Poker
         public void sendString(string message, Int32 slot)
         {
             sockets[slot].Send(encoder.GetBytes(message + "\n"));
-            Thread.Sleep(100);
         }
 
         public void sendCard(Card message, Int32 slot)
@@ -1193,7 +1192,6 @@ namespace Poker
             for (Int32 i = 0; i < players; i++)
             {
                 sendString(message, i);
-                Thread.Sleep(100);
             }
         }
 
@@ -1202,7 +1200,6 @@ namespace Poker
             for (Int32 i = 0; i < players; i++)
             {
                 sendInt(message, i);
-                Thread.Sleep(100);
             }
         }
 
