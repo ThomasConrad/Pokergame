@@ -1138,7 +1138,7 @@ namespace Poker
             for (int i = 0; i < cardAmount; i++)
             {
                 if (i < playerHand.Length) { cards[i] = playerHand[i]; }
-                else { cards[i] = board[i]; }
+                else { cards[i] = board[i - playerHand.Length]; }
             }
             return deckValue(cards);
         }
