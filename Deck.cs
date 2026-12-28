@@ -751,28 +751,22 @@ namespace Poker
                         //Check for bankruptcy and pay winner
                         for (Int32 i = 0; i < playerAmount; i++)
                         {
-                            if (players[i, 0] < 200 && players[i, 1] == 1)
-                            {
-                                players[i, 1] = 3; //RIP
-                                server.sendString("KILL", i);
-                                dead += 1;
-                            }
-                            else if (players[i, 0] < 100)
-                            {
-                                players[i, 1] = 3; //RIP
-                                server.sendString("KILL", i);
-                                dead += 1;
-                            }
-                            else if (players[i, 1] == 4)
-                            {
-                                players[i, 1] = 0;
-                            }
-                            else if (players[i, 1] == 5)
+                            if (players[i, 1] == 5)
                             {
                                 players[i, 0] += share; //Big money, ayyy
                                 server.sendStringToAll("WINR");
                                 server.sendIntToAll(players[i, 2] + 1);
                                 server.sendIntToAll(share);
+                            }
+                            if (players[i, 0] < 100)
+                            {
+                                players[i, 1] = 3; //RIP
+                                server.sendString("KILL", players[i, 2]);
+                                dead += 1;
+                            }
+                            else
+                            {
+                                players[i, 1] = 0;
                             }
                         }
                     }
