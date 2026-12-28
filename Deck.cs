@@ -658,6 +658,9 @@ namespace Poker
 
                             for (Int32 cP = 0; cP < playerAmount; cP++)
                             {
+                                //Skip players who folded or are all in, and stop asking when only one is left
+                                if (players[cP, 1] != 4 || players[cP, 0] == 0 || Enumerable.Range(0, playerAmount).Count(i => players[i, 1] == 4) < 2) continue;
+
                                 server.sendString("TURN", players[cP, 2]);
 
                                 //Tager imod input fra spillere, går ud fra at clients'ne ved hvad de laver så serveren ikke behøver at sende beskeder frem og tilbage indtil den får et gyldigt svar
