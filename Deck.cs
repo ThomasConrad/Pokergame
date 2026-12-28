@@ -299,6 +299,7 @@ namespace Poker
                                     {
                                         connection.sendString("RAIS");
                                         connection.sendInt(raise);
+                                        bet += raise;
                                     }
                                     else
                                     {
@@ -380,6 +381,7 @@ namespace Poker
                         }
                         else if (tempString == "HAND") //Recieves hand
                         {
+                            bet = 0;
                             for (int i = 0; i < 2; i++)
                             {
                                 hand[i] = connection.receiveCard();
