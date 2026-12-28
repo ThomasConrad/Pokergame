@@ -283,8 +283,9 @@ namespace Poker
                                     }
                                     break;
                                 case "2":
-                                    bet = currentBet;
                                     connection.sendString("CALL");
+                                    connection.sendInt(Math.Min(currentBet - bet, money)); //the server waits for the amount
+                                    bet = currentBet;
                                     break;
                                 case "3":
                                     if (money < currentBet-bet + 1)
