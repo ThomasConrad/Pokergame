@@ -768,7 +768,8 @@ namespace Poker
                             {
                                 players[i, 0] += pool; //Big money, ayyy
                                 server.sendStringToAll("WINR");
-                                server.sendIntToAll(players[i, 2]);
+                                server.sendIntToAll(players[i, 2] + 1);
+                                server.sendIntToAll(pool);
                             }
                         }
                     }
