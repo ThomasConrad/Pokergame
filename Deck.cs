@@ -741,8 +741,11 @@ namespace Poker
                             handRatings[i] = Game.BestHand(HandfromArray(hands, i), plank);
                         }
                         int maxValue = handRatings.Max();
-                        int maxIndex = handRatings.ToList().IndexOf(maxValue);
-                        players[maxIndex, 1] = 5;
+                        for (int i = 0; i < playerAmount; i++)
+                        {
+                            if (handRatings[i] == maxValue) players[i, 1] = 5; //more than one if it's a tie
+                        }
+                        int share = pool / handRatings.Count(r => r == maxValue);
 
 
                         //Check for bankruptcy and pay winner
@@ -766,10 +769,10 @@ namespace Poker
                             }
                             else if (players[i, 1] == 5)
                             {
-                                players[i, 0] += pool; //Big money, ayyy
+                                players[i, 0] += share; //Big money, ayyy
                                 server.sendStringToAll("WINR");
                                 server.sendIntToAll(players[i, 2] + 1);
-                                server.sendIntToAll(pool);
+                                server.sendIntToAll(share);
                             }
                         }
                     }
