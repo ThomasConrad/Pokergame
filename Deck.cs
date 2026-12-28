@@ -616,6 +616,9 @@ namespace Poker
                             players[i, 1] = 4;
                         }
 
+                        round = 1;
+                        while (round < 5)
+                        {
                         //Update board for everyone here.
                         server.sendStringToAll("PING");
                         //Player count
@@ -650,11 +653,8 @@ namespace Poker
                             server.sendIntToAll(players[i, 1]);
                         }
                         //Displayed cards this round
-                        server.sendIntToAll(round - 1);
+                        server.sendIntToAll(round == 1 ? 0 : round + 1);
                         Console.WriteLine(round);
-                        round = 1;
-                        while (round < 5)
-                        {
 
                             for (Int32 cP = 0; cP < playerAmount; cP++)
                             {
@@ -721,7 +721,7 @@ namespace Poker
                                     server.sendIntToAll(players[i, 1]);
                                 }
                                 //Displayed cards this round
-                                server.sendIntToAll(round + 2);
+                                server.sendIntToAll(round == 1 ? 0 : round + 1);
                             }
                             round++;
                         }
