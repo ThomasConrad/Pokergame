@@ -1140,7 +1140,17 @@ namespace Poker
                 if (i < playerHand.Length) { cards[i] = playerHand[i]; }
                 else { cards[i] = board[i - playerHand.Length]; }
             }
-            return deckValue(cards);
+            //Try every five of the seven cards
+            int best = 0;
+            for (int i = 0; i < cardAmount; i++)
+            {
+                for (int j = i + 1; j < cardAmount; j++)
+                {
+                    Card[] five = cards.Where((c, k) => k != i && k != j).ToArray();
+                    best = Math.Max(best, deckValue(five));
+                }
+            }
+            return best;
         }
     }
 
