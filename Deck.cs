@@ -294,8 +294,9 @@ namespace Poker
                                         goto picking;
                                     }
                                     Console.WriteLine("Amount (minimum " + currentBet.ToString() + "): ");
-                                    Int32 raise = Convert.ToInt32(Console.ReadLine());
-                                    if (raise+bet > currentBet)
+                                    Int32 raise;
+                                    Int32.TryParse(Console.ReadLine(), out raise);
+                                    if (raise+bet > currentBet && raise <= money)
                                     {
                                         connection.sendString("RAIS");
                                         connection.sendInt(raise);
@@ -310,6 +311,8 @@ namespace Poker
                                 case "4":
                                     connection.sendString("FOLD");
                                     break;
+                                default:
+                                    goto picking;
                             }
                         }
                         else if (tempString == "SMLL")
