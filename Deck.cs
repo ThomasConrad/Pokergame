@@ -864,17 +864,17 @@ namespace Poker
             {
                 foreach (var group in groups)
                 {
-                    tempHand[count0] = group.Key;
+                    tempHand[count0++] = group.Key;
                 }
                 Array.Sort(tempHand);
-                if (tempHand.Sum() / 5 == tempHand[2]) { return true; }
+                if (tempHand[4] - tempHand[0] == 4) { return true; }
                 return false;
             }
             if (groups.Count() == 6) // if you have 6 different cards
             {
                 foreach (var group in groups)
                 {
-                    tempHand[count0] = group.Key;
+                    tempHand[count0++] = group.Key;
                 }
                 for (int i = 0; i < 2; i++)
                 {
@@ -882,7 +882,7 @@ namespace Poker
                     {
                         tempHand0[j] = tempHand[j + i];
                     }
-                    if (tempHand0.Sum() / 5 == tempHand0[2]) { return true; }
+                    if (tempHand0[4] - tempHand0[0] == 4) { return true; }
 
                 }
                 return false;
@@ -891,7 +891,7 @@ namespace Poker
             {
                 foreach (var group in groups)
                 {
-                    tempHand[count0] = group.Key;
+                    tempHand[count0++] = group.Key;
                 }
                 for (int i = 0; i < 3; i++)
                 {
@@ -899,7 +899,7 @@ namespace Poker
                     {
                         tempHand0[j] = tempHand[j + i];
                     }
-                    if (tempHand0.Sum() / 5 == tempHand0[2]) { return true; }
+                    if (tempHand0[4] - tempHand0[0] == 4) { return true; }
                 }
                 return false;
             }
