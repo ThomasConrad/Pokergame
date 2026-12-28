@@ -397,7 +397,6 @@ namespace Poker
                             {
                                 board[i] = connection.receiveCard();
                             }
-                            printBoard(board, 5);
                         }
                         else if (tempString == "WINR")
                         {
