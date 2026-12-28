@@ -379,7 +379,7 @@ namespace Poker
                                 {
                                     displayedPlayers[i] += ", Bet - " + playerList[i, 0].ToString();
                                 }
-                                Print("i did donnered");
+                                Print(displayedPlayers[i]);
                             }
                         }
                         else if (tempString == "HAND") //Recieves hand
