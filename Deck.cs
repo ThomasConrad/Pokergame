@@ -323,7 +323,7 @@ namespace Poker
                         {
                             bet = 200;
                         }
-                        else if (tempString == "KILL")
+                        else if (tempString == "KILL" || tempString == "") //"" = host is gone
                         {
                             break;
                         }
@@ -676,6 +676,7 @@ namespace Poker
                                 switch (answer)
                                 {
                                     case "FOLD":
+                                    default: //also if they disconnected
                                         players[cP, 1] = 0;
                                         bets[cP] = 0;
                                         break;
@@ -801,7 +802,11 @@ namespace Poker
         {
             string line = "";
             byte[] b = new byte[1];
-            while (s.Receive(b) == 1 && b[0] != '\n') line += (char)b[0];
+            try
+            {
+                while (s.Receive(b) == 1 && b[0] != '\n') line += (char)b[0];
+            }
+            catch (SocketException) { }
             return line;
         }
         static Boolean isFlush(Card[] cards)
@@ -1194,7 +1199,8 @@ namespace Poker
 
         public void sendString(string message, Int32 slot)
         {
-            sockets[slot].Send(encoder.GetBytes(message + "\n"));
+            try { sockets[slot].Send(encoder.GetBytes(message + "\n")); }
+            catch (SocketException) { } //they've left
         }
 
         public void sendCard(Card message, Int32 slot)
